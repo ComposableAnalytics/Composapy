@@ -32,7 +32,7 @@ def copy_tests(source, destination):
 def stale_files(source, destination):
     """The files under destination (as '/'-separated relative paths) that copy_tests would not put there now: files
     whose source was removed, and anything inside a folder that is no longer copied. The copy never deletes them,
-    so each one needs a `tf delete`."""
+    so each one is deleted by hand."""
     source, destination = Path(source), Path(destination)
     stale = []
     for path in destination.rglob("*"):
