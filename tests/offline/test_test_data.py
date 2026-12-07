@@ -98,9 +98,7 @@ def test_a_second_copy_replaces_changed_files_and_deletes_nothing(tests_dir, tmp
     (tests_dir / "test_api.py").unlink()
     copy_tests(tests_dir, destination)
     assert (destination / "conftest.py").read_text(encoding="utf-8") == "changed"
-    assert (
-        destination / "test_api.py"
-    ).exists()  # removal is for `tf delete`, not for the copy
+    assert (destination / "test_api.py").exists()  # removal is by hand, not by the copy
 
 
 def test_a_path_given_as_text_works_too(tests_dir, tmp_path):

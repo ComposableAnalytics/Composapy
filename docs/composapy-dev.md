@@ -12,7 +12,6 @@
   - [Deploying to the DataLabs](#deploying-to-the-datalabs)
     - [Sync Composapy](#sync-composapy)
     - [Sync Project](#sync-project)
-    - [TFS sign-in](#tfs-sign-in)
     - [Copying by hand](#copying-by-hand)
   - [Trying a change in a DataLab](#trying-a-change-in-a-datalab)
   - [IDE](#ide)
@@ -25,19 +24,18 @@
 
 Composapy is a pure Python package. It talks to a Composable instance over the HTTP services the platform exposes (`*.svc` endpoints), and it carries its own Python versions of the platform's contract objects in `composapy.contracts`. Nothing in it needs .NET, and `pip install composapy` is all a script needs.
 
-The TFS tree (`Composapy\Composapy`, beside the `Product` tree) is the source of truth. The GitHub repository is a mirror (see [Source control](#source-control)).
+The `Composapy\Composapy` folder of the product repo (beside the `Product` folder) is the source of truth. The GitHub repository is a mirror (see [Source control](#source-control)).
 
 ## What you need
 
 - Python 3.8, 3.9, 3.10, 3.11, 3.12, and 3.13, each reachable through the `py` launcher. `py -0p` lists them. Add each one from [python.org](https://www.python.org/downloads/). For 3.8 to 3.11, see the [appendix](#appendix-installing-the-older-python-versions), because python.org no longer builds installers for their newest releases.
 - [tox](https://tox.wiki/en/latest/) 4 or newer: `py -3.13 -m pip install --upgrade tox`.
 - A local Composable instance and its `unittestadmin` account. The tests create and delete their own Keys, QueryViews, and DataFlows on it.
-- The Team Foundation Server command-line client (`tf.exe`), to deploy to the DataLabs. In a Developer Command Prompt for Visual Studio, `where tf.exe` prints its path.
 - For the Windows authentication tests only: an elevated terminal and the IIS Windows Authentication feature (see [Windows authentication tests](#windows-authentication-tests)).
 
 ## Settings files
 
-Three files hold local settings. `tests\.test.env` is in TFS, because the C# test suites read the copy that `sync-project` puts in `UnitTests\TestData\composapy`; it holds the account for a local development instance, and it stays out of the GitHub mirror. `tests\.test.local.env` and `.local.env` are in neither. None of the three belongs in a document, a chat, or a log.
+Two files hold local settings. `tests\.test.env` is in the product repo, because the C# test suites read the copy that `sync-project` puts in `UnitTests\TestData\composapy`; it holds the account for a local development instance, and it stays out of the GitHub mirror. `tests\.test.local.env` is git-ignored and stays on your machine. Neither belongs in a document, a chat, or a log.
 
 `tests\.test.env`:
 
@@ -53,16 +51,9 @@ TEST_PASSWORD="yourPasswordHere"
 TEST_API_KEY="yourApiKeyHere"
 ```
 
-`.local.env`, in the same folder as `pyproject.toml`:
-
-```
-TF_EXE_PATH="C:/Path/To/tf.exe"
-```
-
 - `APPLICATION_URI` is the address of your instance's application. `TEST_USERNAME` and `TEST_PASSWORD` sign in over a Form session.
-- `TEST_API_KEY` is optional. The default test session is a token session. The tests read the key from the shell's environment or from a `.test*.env` file under the folder they run from, such as `tests\.test.local.env`, and never from `.local.env`. When it is absent, the tests sign in with `TEST_USERNAME` and `TEST_PASSWORD`, generate a temporary API token, and print a warning. To keep a token, sign in as `unittestadmin`, open the user's profile page, and use `Generate API Token`.
+- `TEST_API_KEY` is optional. The default test session is a token session. The tests read the key from the shell's environment or from a `.test*.env` file under the folder they run from, such as `tests\.test.local.env`. When it is absent, the tests sign in with `TEST_USERNAME` and `TEST_PASSWORD`, generate a temporary API token, and print a warning. To keep a token, sign in as `unittestadmin`, open the user's profile page, and use `Generate API Token`.
 - The tests load every `.test*.env` file, `.test.env` first. A variable that is already set in the shell, or in a file loaded earlier, is not replaced.
-- `TF_EXE_PATH` is read only by the commands that deploy to the DataLabs. Use forward slashes.
 
 ## Working environment
 
@@ -137,7 +128,7 @@ The default `tox` run never touches IIS.
 
 ## Formatting and docs
 
-Run `tox -e black` before every check-in.
+Run `tox -e black` before every commit.
 
 `tox -e docs` makes the documentation from two sources:
 
@@ -146,7 +137,7 @@ Run `tox -e black` before every check-in.
 
 ## Deploying to the DataLabs
 
-DataLab environments install from the wheels in `Product\CompAnalytics.DataLabService\static\wheels`, with no internet access. Both commands below work in the TFS tree and need `TF_EXE_PATH`.
+DataLab environments install from the wheels in `Product\CompAnalytics.DataLabService\static\wheels`, with no internet access. Both commands below change files in the product repo; commit them with your change (see [Source control](#source-control)).
 
 ### Sync Composapy
 
@@ -156,7 +147,7 @@ C:\..\Composapy\Composapy> tox -e sync-composapy
 
 1. Removes `build\`, builds the wheel into `dist\` with `python -m build --wheel`, and stops if the wheel holds any file outside `composapy\` and its own `dist-info`.
 2. Stops when `static\wheels` already holds a wheel with the same version and different contents. Raise `version` in `setup.cfg`; `1.0.0dev7`, `1.0.0dev8`, and so on serve repeated local builds. A rebuild with unchanged contents does nothing.
-3. Removes the old `composapy` wheels from `static\wheels` and from `CompAnalytics.DataLabService.csproj`, through `tf delete` or `tf undo` as each one's state requires, and adds the new wheel the same way.
+3. Removes the old `composapy` wheels from `static\wheels` and from `CompAnalytics.DataLabService.csproj`, then adds the new wheel and its `.csproj` item.
 4. Installs the new wheel into every shared DataLab environment under `PythonDirectory` (`C:\dataLabsArtifacts\python` unless `App.config` says otherwise) that has a `requirements<XY>.txt`. The running DataLabService needs no restart, and the environments are not deleted.
 
 DataLabService builds new environments from `bin\Debug\static\wheels`, which Visual Studio refreshes only when it builds the `CompAnalytics.DataLabService` project. After `sync-composapy`, build that project and restart the service before you run the C# pool and DataLab executor tests. If you do not, `pip` fails with `Could not find a version that satisfies the requirement composapy==<version>`, and the build output keeps every wheel it has ever held, so the failure message lists the stale versions.
@@ -172,17 +163,7 @@ C:\..\Composapy\Composapy> tox -e sync-project
 3. Runs Sync Composapy.
 4. Copies `composapy-readme.ipynb` and `simple-dataflow.json` into `static`, for every DataLab to hold.
 5. Runs `tox -e docs`.
-6. Copies `tests` to `Product\UnitTests\TestData\composapy`, leaving out `offline`, `baseline`, and `wire_captures`, and adds the new files to TFS. The copy never deletes, so it lists the files in that folder that `tests` no longer produces; remove each with `tf delete`.
-
-### TFS sign-in
-
-A `TFS30063` error, usually on the `tf info` call, means TFS has lost your sign-in. From `Product\CompAnalytics.DataLabService\static`, run the client by its full path from `TF_EXE_PATH`:
-
-```
-PS C:\..\static> & "C:\Path\To\tf.exe" info wheels /prompt
-```
-
-Choose your Composable ADO account in the window that opens, then run the tox command again.
+6. Copies `tests` to `Product\UnitTests\TestData\composapy`, leaving out `offline`, `baseline`, and `wire_captures`. The copy never deletes, so it lists the files in that folder that `tests` no longer produces; delete each by hand.
 
 ### Copying by hand
 
@@ -226,14 +207,14 @@ After a change passes the tests:
 1. Run `tox -e black` and the default `tox`.
 2. Run `tox -e sync-project`, to deploy and to copy the tests.
 3. Run the C# suites that cover the change: the DLNBR, DataLab cell-execution, and DLAE pool suites.
-4. Check the Composapy tree and the product-tree changes into TFS (`static\wheels`, the requirements files, the `.csproj`, `UnitTests\TestData\composapy`).
-5. Mirror the TFS tree to GitHub.
+4. Commit the Composapy folder and the product-folder changes (`static\wheels`, the requirements files, the `.csproj`, `UnitTests\TestData\composapy`) together on one branch, and merge it through a pull request.
+5. After it merges, mirror the Composapy folder to GitHub.
 
 ### Mirroring to GitHub
 
-The TFS tree is not a Git working copy. Keep a clone of `https://github.com/ComposableAnalytics/Composapy.git` in its own folder, outside the TFS workspace, and bring it level with the TFS tree after each check-in:
+The `Composapy\Composapy` folder is part of the product repo, not a clone of the GitHub repository. Keep a clone of `https://github.com/ComposableAnalytics/Composapy.git` in its own folder, outside the product clone, and bring it level with the folder after each merge to `main`:
 
-1. Copy the TFS tree's files over the clone, leaving out everything `.gitignore` excludes, and delete clone files that no longer exist in the TFS tree. `.tfignore`, `tests\.test.env`, and `.local.env` stay out.
+1. Copy the folder's files over the clone, leaving out everything `.gitignore` excludes, and delete clone files that no longer exist in the folder. `tests\.test.env` stays out.
 2. Run `git status` and `git diff --stat`, and confirm that only the files you changed appear.
 3. `docs/sphinx-docs/build` is listed in `.gitignore` and tracked, because Read the Docs publishes from it. Stage it with `git add -f docs/sphinx-docs/build`.
 4. Commit and push.
@@ -246,7 +227,7 @@ The mirror is level when `diff -rq` between the two folders, excluding ignored f
 2. Run the default `tox` and `tox -e windows-auth`. Both pass.
 3. Run `tox -e sync-project`.
 4. Run the C# suites listed under [Source control](#source-control), plus the `DataLabCellExecutionTests` and `DataLabCellExecutionWinAuthTests` filters.
-5. Check in to TFS, then mirror to GitHub, and tag `v<version>`.
+5. Merge to `main`, then mirror to GitHub, and tag `v<version>`.
 6. Build from the tagged clone and upload:
 
    ```

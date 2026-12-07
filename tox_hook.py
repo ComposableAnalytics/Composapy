@@ -10,15 +10,7 @@ import zipfile
 import hashlib
 from tools.test_data import copy_tests, stale_files
 from tools.wheel_check import unexpected_files
-from tfs_utils import (
-    grant_permissions,
-    CopyFileToSolutionException,
-    tfs_command,
-    tfs_files_info,
-    remove_composapy_csproj_items,
-    TfsWheel,
-    LocalWheel,
-)
+from wheel_utils import LocalWheel, remove_old_composapy_wheels
 from _const import (
     DATALABSERVICE_STATIC_DIR,
     COMPOSAPY_ROOT_DIR,
@@ -34,6 +26,10 @@ from _const import (
 os.system("color")  # for colored text
 
 
+class CopyFileToSolutionException(Exception):
+    pass
+
+
 def sync_project():
     _refresh_operations()
     _refresh_constraints()
@@ -44,11 +40,10 @@ def sync_project():
     compile_docs()
 
     _write_unittests_test_data()
-    _add_test_data_tfs()
 
 
 def _write_static_artifacts() -> None:
-    print("Copying composapy resource to local save_dir and adding to tfs... ", end="")
+    print("Copying composapy resources to the DataLab static folder... ", end="")
 
     try:
         # these get put into every datalab so that users can read and learn about composapy
@@ -59,7 +54,6 @@ def _write_static_artifacts() -> None:
         for artifact in readme_artifacts:
             destination_path = DATALABSERVICE_STATIC_DIR.joinpath(artifact.name)
             shutil.copy(artifact, destination_path)
-            grant_permissions(destination_path)
     except:
         print(colored("failed.", "red"))
         raise
@@ -158,15 +152,7 @@ def sync_composapy():
         print("Already up to date; nothing to do.")
         return
 
-    files_info = tfs_files_info()
-    for wheel in files_info:
-        if wheel.local_path.name.startswith("composapy-"):
-            tfs_wheel = TfsWheel(
-                tfs_file=wheel,
-                wheel_info=parse_wheel_filename(wheel.local_path),
-            )
-            tfs_wheel.remove()
-    remove_composapy_csproj_items()
+    remove_old_composapy_wheels()
 
     LocalWheel(path=new_wheel).add(_DATALAB_SUPPORTED_PYTHON_VERSIONS)
 
@@ -242,39 +228,10 @@ def _write_unittests_test_data() -> None:
     for path in stale_files(COMPOSAPY_TESTS_DIR, COMPOSABLE_TESTDATA_COMPOSAPY_DIR):
         print(
             colored(
-                f"  {path} is in TestData but not in tests; `tf delete` it if it was removed on purpose.",
+                f"  {path} is in TestData but not in tests; delete it if it was removed on purpose.",
                 "yellow",
             )
         )
-
-
-def _add_test_data_tfs() -> None:
-    """TODO: In the future, if ever refactoring something around tests, probably refactor this
-    as well."""
-    print("Adding unit test data to tfs... ", end="")
-
-    try:
-        grant_permissions(COMPOSABLE_TESTDATA_COMPOSAPY_DIR)
-
-        # add specific tfs test file dependencies here
-        tfs_command(COMPOSABLE_TESTDATA_COMPOSAPY_DIR, "add", "test_*.py")
-        tfs_command(COMPOSABLE_TESTDATA_COMPOSAPY_DIR, "add", "conftest.py")
-        tfs_command(COMPOSABLE_TESTDATA_COMPOSAPY_DIR, "add", "__init__.py")
-        tfs_command(COMPOSABLE_TESTDATA_COMPOSAPY_DIR, "add", ".test.env")
-        tfs_command(COMPOSABLE_TESTDATA_COMPOSAPY_DIR, "add", "TestFiles", "/recursive")
-
-        ## cleanup unwanted cache from previous command
-        tfs_command(
-            COMPOSABLE_TESTDATA_COMPOSAPY_DIR.joinpath("TestFiles"),
-            "undo",
-            ".pytest_cache",
-            "/recursive",
-        )
-    except:
-        print(colored("failed.", "red"))
-        raise
-
-    print(colored("done.", "green"))
 
 
 if __name__ == "__main__":

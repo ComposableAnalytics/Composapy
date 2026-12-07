@@ -25,7 +25,7 @@ tools\parity\envs\candidate\Scripts\python.exe -m pip install -c constraints\py3
 
 After a source change, build a new wheel under a new version (`.devN`) and reinstall it with `pip install --force-reinstall --no-deps`. Copying changed source files into `site-packages` by hand leaves a version number that does not describe what ran.
 
-`envs`, `results`, and `work` are scratch folders. TFS and Git both ignore them.
+`envs`, `results`, and `work` are scratch folders. Git ignores them.
 
 ## Run it
 

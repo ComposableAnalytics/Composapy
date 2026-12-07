@@ -27,10 +27,41 @@ docs/sphinx-docs/build/*
 tests/.local_files
 
 #misc
-.tfignore
 /.vs
 
 #parity harness scratch
 tools/parity/envs/
 tools/parity/results/
 tools/parity/work/
+
+#Python cache
+__pycache__
+
+#IDE Settings
+/.pytest_cache
+/.vscode
+/.idea
+
+#Environment specific settings
+*.local.env
+*.test.env
+*.setup.env
+
+#Binding config file
+python.exe.config
+
+#Ignore composapy build files.
+/.tox
+/dev
+/build
+/docs/sphinx-docs/build
+/composapy.egg-info
+
+#Test artifacts
+/tests/.local_files
+
+#Build output and the parity harness's scratch folders (virtual environments, results, working files)
+/dist
+/tools/parity/envs
+/tools/parity/results
+/tools/parity/work

@@ -1,16 +1,5 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
-from dotenv import dotenv_values
-
-
-def env_check():
-    tf_exe = ""
-    try:
-        tf_exe = Path(dotenv_values(".local.env").get("TF_EXE_PATH"))
-    except TypeError:
-        raise NameError(".local.env is missing TF_EXE_PATH")
-    return tf_exe
-
 
 # Composapy Directory Paths
 COMPOSAPY_ROOT_DIR = Path(__file__).parent
@@ -38,7 +27,6 @@ DATALABSERVICE_CSPROJ = DATALABSERVICE_DIR.joinpath(
 )
 
 # Other
-TF_EXE_PATH = env_check  # only calls/throws error if used
 XML_NAMESPACE = "http://schemas.microsoft.com/developer/msbuild/2003"  # for xml nodes
 
 # Dev
